@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Login</title>
+</head>
+<body>
+    <h2>Login</h2>
+    <form action="LoginServlet" method="post">
+        Username: <input type="text" name="username" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Attendance Form</title>
+</head>
+<body>
+    <h2>Student Attendance</h2>
+    <form action="AttendanceServlet" method="post">
+        Student ID: <input type="text" name="studentId" required><br><br>
+        Date: <input type="date" name="date" required><br><br>
+        Status: 
+        <select name="status">
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+        </select><br><br>
+        <input type="submit" value="Submit">
+    </form>
+</body>
+</html>
+package com.webapp.servlets;
+
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        // Hardcoded credentials
+        if(username.equals("isha") && password.equals("1234")) {
+            out.println("<h2>Welcome, " + username + "!</h2>");
+            out.println("<a href='EmployeeServlet'>View Employee Records</a><br>");
+            out.println("<a href='attendance.jsp'>Mark Attendance</a>");
+        } else {
+            out.println("<h2>Invalid username or password</h2>");
+            out.println("<a href='login.html'>Try Again</a>");
+        }
+    }
+}
+package com.webapp.servlets;
+
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+import java.sql.*;
+
+public class EmployeeServlet extends HttpServlet {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String empId = request.getParameter("empId");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/yourdb", "root", "password");
+            Statement stmt = con.createStatement();
+            String query = (empId != null && !empId.isEmpty())
+                    ? "SELECT * FROM Employee WHERE EmpID=" + empId
+                    : "SELECT * FROM Employee";
+            ResultSet rs = stmt.executeQuery(query);
+
+            out.println("<h2>Employee Records</h2>");
+            out.println("<form method='get'>Search by ID: <input type='text' name='empId'>"
+                    + "<input type='submit' value='Search'></form>");
+            out.println("<table border='1'><tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+            while(rs.next()) {
+                out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>" +
+                        rs.getString("Name") + "</td><td>" +
+                        rs.getDouble("Salary") + "</td></tr>");
+            }
+            out.println("</table>");
+            out.println("<br><a href='attendance.jsp'>Mark Attendance</a>");
+            con.close();
+        } catch(Exception e) {
+            out.println("Error: " + e.getMessage());
+        }
+    }
+}
+package com.webapp.servlets;
+
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+import java.sql.*;
+
+public class AttendanceServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String studentId = request.getParameter("studentId");
+        String date = request.getParameter("date");
+        String status = request.getParameter("status");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/yourdb", "root", "password");
+
+            String sql = "INSERT INTO Attendance(StudentID, Date, Status) VALUES(?,?,?)";
+            PreparedStatement ps = con.prepareStatement(sql);
+            ps.setString(1, studentId);
+            ps.setString(2, date);
+            ps.setString(3, status);
+            ps.executeUpdate();
+
+            out.println("<h2>Attendance submitted successfully for Student ID: " + studentId + "</h2>");
+            out.println("<a href='EmployeeServlet'>View Employees</a><br>");
+            out.println("<a href='attendance.jsp'>Mark Another Attendance</a>");
+            con.close();
+        } catch(Exception e) {
+            out.println("Error: " + e.getMessage());
+        }
+    }
+}
+<web-app>
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>com.webapp.servlets.LoginServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/LoginServlet</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <servlet-class>com.webapp.servlets.EmployeeServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <url-pattern>/EmployeeServlet</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>AttendanceServlet</servlet-name>
+        <servlet-class>com.webapp.servlets.AttendanceServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>AttendanceServlet</servlet-name>
+        <url-pattern>/AttendanceServlet</url-pattern>
+    </servlet-mapping>
+</web-app>
+
